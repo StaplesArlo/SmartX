@@ -1,0 +1,253 @@
+﻿@page "/topology"
+@using SmartX.Client.Models
+@inject ApiClient Api
+
+<PageTitle>Smart-X — Network Topology</PageTitle>
+
+<div class="topbar">
+    <span class="brand">Network Topology &amp; Mesh Routing</span>
+    <div class="spacer"></div>
+    <span class="who">
+        @(graph?.Nodes.Count ?? 0) nodes ·
+        @(graph?.Edges.Count ?? 0) edges ·
+        MST weight @(mst?.TotalWeight.ToString("F2") ?? "0.00")
+    </span>
+</div>
+
+<div class="content">
+
+    <!-- Row 1: Graph view + Traversal panel -->
+    <div class="grid-2">
+
+        <!-- LEFT: graph nodes + MST edges -->
+        <section class="panel">
+            <h3>
+                Mesh Graph
+                <span class="badge">@((graph?.Nodes.Count) ?? 0) nodes</span>
+            </h3>
+
+            @if (graph == null || !graph.Nodes.Any())
+            {
+                <p class="muted">No graph data yet — waiting for telemetry pump to seed edges.</p>
+            }
+            else
+            {
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th>Node ID</th>
+                            <th>Label</th>
+                            <th>Neighbours</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var node in graph.Nodes.OrderBy(n => n.ID))
+                        {
+                            var neighbours = graph.Edges
+                                .Where(e => e.From == node.ID || e.To == node.ID)
+                                .Select(e => e.From == node.ID ? e.To : e.From)
+                                .Distinct()
+                                .ToList();
+
+                            <tr>
+                                <td>@node.ID</td>
+                                <td><strong>@node.Label</strong></td>
+                                <td>@(neighbours.Any() ? string.Join(", ", neighbours) : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <h4 class="section-title">MST Edges (Prim's Algorithm)</h4>
+                @if (mst == null || !mst.Edges.Any())
+                {
+                    <p class="muted">MST not yet computed.</p>
+                }
+                else
+                {
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Weight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var edge in mst.Edges)
+                            {
+                                <tr>
+                                    <td>@edge.From</td>
+                                    <td>@edge.To</td>
+                                    <td>@edge.Weight.ToString("F2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2"><strong>Total MST weight</strong></td>
+                                <td><strong>@mst.TotalWeight.ToString("F2")</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                }
+            }
+        </section>
+
+        <!-- RIGHT: BFS / DFS traversal -->
+        <section class="panel">
+            <h3>Graph Traversal</h3>
+
+            <label class="muted">Start node</label>
+            <select @bind="selectedNode" class="filter-select">
+                <option value="">— pick a node —</option>
+                @if (graph?.Nodes != null)
+                {
+                    @foreach (var n in graph.Nodes.OrderBy(n => n.Label))
+                    {
+                        <option value="@n.ID">@n.Label (@n.ID)</option>
+                    }
+                }
+            </select>
+
+            <div class="button-row" style="margin-top: 0.5rem;">
+                <button class="btn-primary" @onclick="RunBfs" disabled="@(string.IsNullOrEmpty(selectedNode))">
+                    BFS
+                </button>
+                <button class="btn-primary" @onclick="RunDfs" disabled="@(string.IsNullOrEmpty(selectedNode))">
+                    DFS
+                </button>
+            </div>
+
+            @if (bfsResult != null)
+            {
+                <h4 class="section-title">BFS order — @bfsResult.Order.Count nodes</h4>
+                <ol class="queue-list">
+                    @foreach (var id in bfsResult.Order)
+                    {
+                        <li>@LabelFor(id) <span class="queue-time">@id</span></li>
+                    }
+                </ol>
+            }
+
+            @if (dfsResult != null)
+            {
+                <h4 class="section-title">DFS order — @dfsResult.Order.Count nodes</h4>
+                <ol class="queue-list">
+                    @foreach (var id in dfsResult.Order)
+                    {
+                        <li>@LabelFor(id) <span class="queue-time">@id</span></li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+
+    <!-- Row 2: BST range query -->
+    <section class="panel mt-3">
+        <h3>Historical Telemetry — BST Range Query</h3>
+
+        <div class="filter-bar">
+            <input type="datetime-local" @bind="rangeFrom" class="search-input" />
+            <input type="datetime-local" @bind="rangeTo" class="search-input" />
+            <select @bind="rangeSensor" class="filter-select">
+                <option value="">All sensors</option>
+                @if (graph?.Nodes != null)
+                {
+                    @foreach (var n in graph.Nodes.OrderBy(n => n.Label))
+                    {
+                        <option value="@n.ID">@n.Label</option>
+                    }
+                }
+            </select>
+            <button class="btn-primary" @onclick="RunRange">Query</button>
+        </div>
+
+        @if (rangeResult == null)
+        {
+            <p class="muted">Choose a time window and click Query to run a BST range scan.</p>
+        }
+        else
+        {
+            <p class="muted">
+                @rangeResult.Count packets between
+                @rangeResult.From.ToLocalTime().ToString("HH:mm:ss")
+                and @rangeResult.To.ToLocalTime().ToString("HH:mm:ss")
+                @(string.IsNullOrEmpty(rangeSensor) ? "" : $" for {rangeSensor}")
+            </p>
+
+            @if (rangeResult.Packets.Any())
+            {
+                <table class="tbl">
+                    <thead>
+                        <tr><th>Time</th><th>Sensor</th><th>Value</th><th>Unit</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in rangeResult.Packets.TakeLast(50))
+                        {
+                            <tr>
+                                <td>@p.Timestamp.ToLocalTime().ToString("HH:mm:ss")</td>
+                                <td>@p.SensorID</td>
+                                <td>@(p.Value?.ToString() ?? "—")</td>
+                                <td>@p.Unit</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p class="muted">No packets in this window. Try widening the range or clearing the sensor filter.</p>
+            }
+        }
+    </section>
+
+</div>
+
+@code {
+    private TopologyGraph? graph;
+    private MstResult? mst;
+    private TraversalResult? bfsResult;
+    private TraversalResult? dfsResult;
+    private RangeResult? rangeResult;
+
+    private string selectedNode = "";
+    private string rangeSensor = "";
+    private DateTime rangeFrom = DateTime.UtcNow.AddHours(-2);
+    private DateTime rangeTo = DateTime.UtcNow.AddHours(1);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAll();
+    }
+
+    private async Task RefreshAll()
+    {
+        graph = await Api.GetGraphAsync();
+        mst = await Api.GetMstAsync();
+    }
+
+    private async Task RunBfs()
+    {
+        bfsResult = await Api.GetBfsAsync(selectedNode);
+        dfsResult = null;
+    }
+
+    private async Task RunDfs()
+    {
+        dfsResult = await Api.GetDfsAsync(selectedNode);
+        bfsResult = null;
+    }
+
+    private async Task RunRange()
+    {
+        var fromUtc = DateTime.SpecifyKind(rangeFrom, DateTimeKind.Local).ToUniversalTime();
+        var toUtc = DateTime.SpecifyKind(rangeTo, DateTimeKind.Local).ToUniversalTime();
+
+        rangeResult = await Api.GetRangeAsync(fromUtc, toUtc,
+            string.IsNullOrWhiteSpace(rangeSensor) ? null : rangeSensor);
+    }
+
+    private string LabelFor(string nodeId) =>
+        graph?.Nodes.FirstOrDefault(n => n.ID == nodeId)?.Label ?? nodeId;
+}

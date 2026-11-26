@@ -1,0 +1,89 @@
+﻿@inject AuthState Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+@if (Auth.IsAuthenticated && !IsLoginPage())
+{
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <span class="brand">Smart-X</span>
+            <span class="badge-part">POE</span>
+        </div>
+
+        <div class="sidebar-scroll">
+            <!-- Add this BACK TO GATEWAY link -->
+            <div class="nav-section" style="margin-bottom: 1rem;">
+                <NavLink class="nav-item" href="/gateway" Match="NavLinkMatch.All">
+                    <span class="nav-icon"><i class="fa-solid fa-arrow-left"></i></span> Gateway
+                </NavLink>
+            </div>
+            <!-- MONITOR SECTION -->
+            <div class="nav-section">
+                <div class="nav-label">Monitor</div>
+            
+                <!-- Point this to /overview -->
+                <NavLink class="nav-item" href="/overview">
+                    <span class="nav-icon"><i class="fa-solid fa-border-all"></i></span> Overview
+                </NavLink>
+            
+                <NavLink class="nav-item" href="/telemetry">
+                    <span class="nav-icon"><i class="fa-solid fa-gauge-high"></i></span> Signal Radar
+                    <span class="live-badge">LIVE</span>
+                </NavLink>
+                
+                <NavLink class="nav-item" href="/command-stream">
+                    <span class="nav-icon"><i class="fa-solid fa-bolt"></i></span> Command Stream
+                </NavLink>
+                
+                <NavLink class="nav-item" href="/topology">
+                    <span class="nav-icon"><i class="fa-solid fa-network-wired"></i></span> Topology
+                </NavLink>
+            </div>
+
+            <!-- INGEST SECTION -->
+            <div class="nav-section">
+                <div class="nav-label">Ingest</div>
+                
+                <NavLink class="nav-item" href="/sensors">
+                    <span class="nav-icon"><i class="fa-solid fa-plus"></i></span> Register Sensor
+                </NavLink>
+                
+                <NavLink class="nav-item" href="/upload">
+                    <span class="nav-icon"><i class="fa-solid fa-cloud-arrow-up"></i></span> Upload Attachments
+                </NavLink>
+                
+                <NavLink class="nav-item" href="/tree">
+                    <span class="nav-icon"><i class="fa-solid fa-sitemap"></i></span> Deployment Tree
+                </NavLink>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="api-status">
+                <span class="dot"></span> Connected to API
+            </div>
+            <button class="btn ghost" @onclick="Logout">Sign out</button>
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        Auth.OnStateChange += StateHasChanged;
+    }
+
+    private bool IsLoginPage() =>
+        Nav.Uri.EndsWith("/login", StringComparison.OrdinalIgnoreCase);
+
+    private async Task Logout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/login", replace: true);
+    }
+
+    public void Dispose()
+    {
+        Auth.OnStateChange -= StateHasChanged;
+    }
+}

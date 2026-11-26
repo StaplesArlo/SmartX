@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart-X Client</title>
+    <base href="/" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+    <div id="app">
+        <div class="centered">
+            <div class="card">
+                <h1>Loading Smart-X…</h1>
+            </div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" style="display:none">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA5Wk7yfKmrROwtbG9gRWq0KVZ3HMPkj64",
+            authDomain: "smart-x-uniqueid.firebaseapp.com",
+            projectId: "smart-x-uniqueid",
+            storageBucket: "smart-x-uniqueid.firebasestorage.app",
+            messagingSenderId: "285452652698",
+            appId: "1:285452652698:web:90a8dfc64946937144cf23",
+            measurementId: "G-TGS451Q1SD"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        window.smartxFirebase = {
+            signIn: async (email, password) => {
+                try {
+                    const cred = await signInWithEmailAndPassword(auth, email, password);
+                    return {
+                        success: true,
+                        token: await cred.user.getIdToken(),
+                        email: cred.user.email
+                    };
+                } catch (error) {
+                    console.warn("[Firebase] Sign-in failed:", error.code);
+                    return { success: false, error: error.code };
+                }
+            },
+
+            register: async (email, password) => {
+                try {
+                    const cred = await createUserWithEmailAndPassword(auth, email, password);
+                    return {
+                        success: true,
+                        token: await cred.user.getIdToken(),
+                        email: cred.user.email
+                    };
+                } catch (error) {
+                    console.warn("[Firebase] Register failed:", error.code);
+                    return { success: false, error: error.code };
+                }
+            },
+
+            signOut: async () => {
+                try {
+                    await signOut(auth);
+                    return true;
+                } catch (error) {
+                    return false;
+                }
+            },
+
+            currentUser: async () => {
+                const user = auth.currentUser;
+                if (!user) return { success: false };
+                try {
+                    return {
+                        success: true,
+                        token: await user.getIdToken(),
+                        email: user.email
+                    };
+                } catch (error) {
+                    return { success: false, error: error.code };
+                }
+            }
+        };
+
+        console.info("[Smart-X] Firebase client ready");
+    </script>
+
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+﻿@inject AuthState Auth
+@inject NavigationManager Nav
+
+<Router AppAssembly="@typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(Layout.MainLayout)">
+            <div style="padding:2rem;">
+                <h1>Page not found</h1>
+                <p><a href="/gateway">Return to gateway</a></p>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.IsAuthenticated)
+            await Auth.RestoreAsync();
+
+        if (!Auth.IsAuthenticated && !IsLoginPage())
+            Nav.NavigateTo("/login", replace: true);
+    }
+
+    private bool IsLoginPage() =>
+        Nav.Uri.EndsWith("/login", StringComparison.OrdinalIgnoreCase);
+}

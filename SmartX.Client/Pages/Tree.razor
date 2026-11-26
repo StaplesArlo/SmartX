@@ -1,0 +1,224 @@
+﻿@page "/tree"
+@using SmartX.Client.Models
+@inject ApiClient Api
+
+<PageTitle>Smart-X — Deployment Hierarchy</PageTitle>
+
+<div class="content">
+
+    <div class="grid-2">
+        <!-- Left: tree visualisation -->
+        <section class="panel">
+            <h3>
+                Hierarchy Tree
+                @if (root != null)
+                {
+                    <span class="badge">@CountNodes(root) nodes</span>
+                }
+            </h3>
+
+            @if (root == null)
+            {
+                <p class="muted">Loading hierarchy…</p>
+            }
+            else
+            {
+                <div class="tree-root">
+                    @RenderNode(root, 0)
+                </div>
+            }
+        </section>
+
+        <!-- Right: validation -->
+        <section class="panel">
+            <h3 style="display: flex; justify-content: space-between; align-items: center;">
+                Recursive Validation
+                <!-- The Hover Trigger -->
+                <span class="info-tooltip">
+                    <strong>Validity Checks?</strong>
+                    <!-- The Hidden Content -->
+                    <span class="tooltip-content">
+                        <ol>
+                            <li>Null Safety</li>
+                            <li>Depth Limit (max 5)</li>
+                            <li>Duplicate Child Names</li>
+                            <li>Root Type: <code>Home</code></li>
+                            <li>Root Has Children</li>
+                        </ol>
+                    </span>
+                </span>
+            </h3>
+
+            <button class="btn-primary mt-2" @onclick="Validate" disabled="@validating">
+                @(validating ? "Validating…" : "Run Validation")
+            </button>
+
+            @if (validationResult != null)
+            {
+                <div class="alert-@(validationResult.Valid ? "green" : "red") mt-2"
+                     style="padding:0.75rem 1rem;border-radius:6px;">
+                    <strong>@(validationResult.Valid ? "VALID" : "INVALID")</strong>
+                    — @validationResult.Message
+                </div>
+
+                <table class="tbl mt-2">
+                    <tbody>
+                        <tr>
+                            <td><strong>Leaf node</strong></td>
+                            <td>@validationResult.NodeName</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Batches loaded</strong></td>
+                            <td>@validationResult.Batches jagged arrays</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Result</strong></td>
+                            <td>@(validationResult.Valid ? "Safe to operate" : "Rejected")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            }
+
+            <h4 class="section-title">Refresh</h4>
+            <button class="btn" @onclick="ReloadTreeAsync" disabled="@loading">
+                @(loading ? "Loading…" : "Reload Hierarchy")
+            </button>
+        </section>
+    </div>
+
+    <!-- RECURSION EXPLANATION -->
+    <section class="how-it-works-panel">
+        <h3>How the Recursion Works</h3>
+    
+        <p>
+            <code>Validate(node, depth)</code> starts at a leaf and recursively climbs
+            <code>node.Parent</code> until it reaches the root (<code>Parent == null</code>).
+            At each level it:
+        </p>
+
+        <ol>
+            <li>Returns <code>false</code> if depth exceeds <code>MaxDepth = 5</code>.</li>
+            <li>Returns <code>false</code> if any sibling has a duplicate name.</li>
+            <li>Returns <code>true</code> at the root only if <code>Type == Home</code> and the root has children.</li>
+            <li>Otherwise recurses upward with <code>depth + 1</code>.</li>
+        </ol>
+
+        <p style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+            <em>
+                The <code>float[][] RawBatches</code> jagged array is fed by the live telemetry pump — each batch contains
+                <code>10</code> real telemetry values read from incoming packets, not hardcoded randoms.
+            </em>
+        </p>
+    </section>
+
+</div>
+
+@code {
+    private Node? root;
+    private bool loading;
+    private bool validating;
+    private ValidationResult? validationResult;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadTreeAsync();
+    }
+
+    private async Task ReloadTreeAsync()
+    {
+        loading = true;
+        root = await Api.GetHierarchyAsync();
+        loading = false;
+    }
+
+    private async Task Validate()
+    {
+        validating = true;
+        var r = await Api.ValidateHierarchyAsync();
+        validating = false;
+
+        if (r == null)
+        {
+            validationResult = new ValidationResult(
+                NodeName: "—",
+                Valid: false,
+                Message: "Validation API did not respond.",
+                Depth: 0,
+                Batches: 0);
+            return;
+        }
+
+        validationResult = new ValidationResult(
+            NodeName: r.Node,
+            Valid: r.Valid,
+            Message: r.Message,
+            Depth: 0,
+            Batches: r.Batches);
+    }
+
+    private int CountNodes(Node n) => 1 + n.Children.Sum(CountNodes);
+
+    //-------- TREE RENDERING ---------//
+    private RenderFragment RenderNode(Node node, int depth) => builder =>
+    {
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", "tree-node");
+        builder.AddAttribute(2, "style", $"margin-left: {(depth > 0 ? 1.25 : 0)}rem;");
+
+        //------ ROW CONTAINER -----//
+        builder.OpenElement(3, "div");
+        builder.AddAttribute(4, "class", "tree-row");
+
+        //------ ICON -----//
+        builder.OpenElement(5, "span");
+        builder.AddAttribute(6, "class", "tree-icon");
+        builder.AddContent(7, IconFor(node.Type));
+        builder.CloseElement();
+
+        //------ NODE NAME -----//
+        builder.OpenElement(9, "span");
+        builder.AddAttribute(10, "class", "tree-label");
+        builder.AddContent(11, node.Name);
+        builder.CloseElement();
+
+        //------ NODE TYPE -----//
+        builder.OpenElement(13, "span");
+        builder.AddAttribute(14, "class", "tree-type");
+        builder.AddContent(15, node.Type.ToString());
+        builder.CloseElement();
+
+        //------ CHILD COUNT -----//
+        if (node.Children.Any())
+        {
+            builder.OpenElement(17, "span");
+            builder.AddAttribute(18, "class", "tree-count");
+            builder.AddContent(19, $"{node.Children.Count} child{(node.Children.Count == 1 ? "" : "ren")}");
+            builder.CloseElement();
+        }
+
+        // Close the tree-row
+        builder.CloseElement();
+
+        //------ RECURSIVE CALL FOR CHILDREN -----//
+        foreach (var child in node.Children)
+        {
+            builder.AddContent(20, RenderNode(child, depth + 1));
+        }
+
+        builder.CloseElement();
+    };
+
+    private static string IconFor(NodeType t)
+    {
+        switch (t)
+        {
+            case NodeType.Home: return "[F]";   // Facility
+            case NodeType.Floor: return "[FL]";  // Floor
+            case NodeType.Zone: return "[Z]";   // Zone
+            case NodeType.Room: return "[R]";   // Room
+            case NodeType.Device: return "[D]";   // Device
+            default: return "[?]";
+        }
+    }
+    public record ValidationResult(string NodeName, bool Valid, string Message, int Depth, int Batches);
+}

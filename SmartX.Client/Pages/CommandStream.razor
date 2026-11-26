@@ -1,0 +1,327 @@
+﻿@page "/command-stream"
+@using SmartX.Client.Models
+@inject ApiClient Api
+@inject NavigationManager Nav
+@implements IAsyncDisposable
+
+<PageTitle>Smart-X — Command Stream</PageTitle>
+
+<div class="content">
+
+    <!-- Filter bar -->
+    <div class="filter-bar" style="margin-bottom: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+        <div style="position: relative; flex: 1; min-width: 200px;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted);"></i>
+            <input @bind="searchQuery" @bind:event="oninput"
+                   placeholder="Search MAC or zone…" class="search-input"
+                   style="width: 100%; padding-left: 2.25rem; background: #0e1620; border: 1px solid var(--border); border-radius: 8px; color: var(--text);" />
+        </div>
+        
+        <div style="position: relative; min-width: 180px;">
+            <i class="fa-solid fa-filter" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted);"></i>
+            <select @bind="stateFilter" class="filter-select"
+                    style="width: 100%; padding-left: 2.25rem; background: #0e1620; border: 1px solid var(--border); border-radius: 8px; color: var(--text);">
+                <option value="">All states</option>
+                <option value="connected">Connected only</option>
+                <option value="disconnected">Disconnected only</option>
+            </select>
+        </div>
+        
+        <button class="btn btn-primary" @onclick="RunSearch">
+            <i class="fa-solid fa-magnifying-glass" style="margin-right: 6px;"></i> Search
+        </button>
+        
+        <button class="btn" @onclick="InjectCriticalAlert" style="background: rgba(230, 57, 70, 0.15); color: #e63946; border: 1px solid #e63946;">
+            <i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i> Inject Test Alert
+        </button>
+    </div>
+
+    <!-- Row 1: Live queue + Critical queue -->
+    <div class="grid-2">
+        <section class="panel">
+            <h3>
+                <i class="fa-solid fa-satellite-dish" style="color: var(--accent); margin-right: 8px;"></i>
+                Live Telemetry - FIFO Queue
+                <span class="badge" style="margin-left: auto;">@((snap?.Queue?.Count) ?? 0)</span>
+            </h3>
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th><i class="fa-regular fa-clock" style="margin-right: 4px;"></i> Time</th>
+                        <th><i class="fa-solid fa-microchip" style="margin-right: 4px;"></i> Sensor</th>
+                        <th><i class="fa-solid fa-tag" style="margin-right: 4px;"></i> Category</th>
+                        <th><i class="fa-solid fa-chart-simple" style="margin-right: 4px;"></i> Value</th>
+                        <th>Unit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (snap?.Queue != null && snap.Queue.Any())
+                    {
+                        @foreach (var p in snap.Queue.AsEnumerable().Reverse())
+                        {
+                            <tr class="@RowClass(p.Value, p.Unit)">
+                                <td>@p.Timestamp.ToLocalTime().ToString("HH:mm:ss")</td>
+                                <td>@p.SensorID</td>
+                                <td>@p.Category</td>
+                                <td>@(p.Value?.ToString())</td>
+                                <td>@p.Unit</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="5" class="muted" style="text-align: center; padding: 2rem;">Waiting for packets…</td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="panel panel-critical">
+            <h3>
+                <i class="fa-solid fa-triangle-exclamation" style="color: var(--alert); margin-right: 8px;"></i>
+                Critical Alerts - Priority Queue
+                <span class="badge badge-red" style="margin-left: auto;">@((snap?.Critical?.Count) ?? 0)</span>
+            </h3>
+            
+            @if (snap?.Critical != null && snap.Critical.Any())
+            {
+                <ul class="alert-list">
+                    @foreach (var c in snap.Critical)
+                    {
+                        <li class="alert-item red">
+                            <span class="alert-time">@c.Timestamp.ToLocalTime().ToString("HH:mm:ss")</span>
+                            <span class="alert-mac">@c.SensorID</span>
+                            <span class="alert-msg">@c.Value @c.Unit</span>
+                            <span class="badge badge-red">P@c.Priority</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <div style="text-align: center; padding: 2rem 0; color: var(--muted);">
+                    <i class="fa-solid fa-shield-check" style="font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.3;"></i>
+                    <p style="margin: 0; font-size: 0.9rem;">No critical alerts active</p>
+                    <p style="margin: 0; font-size: 0.75rem; opacity: 0.7;">All systems nominal</p>
+                </div>
+            }
+        </section>
+    </div>
+
+    <!-- Row 2: Standard queue peek + Undo stack -->
+    <div class="grid-2" style="margin-top: 1.5rem;">
+        <section class="panel">
+            <h3>
+                <i class="fa-solid fa-layer-group" style="color: var(--accent); margin-right: 8px;"></i>
+                Standard Queue (FIFO — next-out first)
+            </h3>
+            <ol class="queue-list">
+                @if (snap?.Queue != null && snap.Queue.Any())
+                {
+                    @foreach (var q in snap.Queue.Take(6))
+                    {
+                        <li>
+                            <span class="queue-sensor">@q.SensorID</span>
+                            <span class="queue-value">@q.Value @q.Unit</span>
+                            <span class="queue-time">@q.Timestamp.ToLocalTime().ToString("HH:mm:ss")</span>
+                        </li>
+                    }
+                }
+                else
+                {
+                    <li class="muted">Queue empty</li>
+                }
+            </ol>
+        </section>
+
+        <section class="panel">
+            <h3>
+                <i class="fa-solid fa-rotate-left" style="color: var(--accent); margin-right: 8px;"></i>
+                Command Undo Stack
+                <span class="badge" style="margin-left: auto;">@(snap?.UndoCount ?? 0) remaining</span>
+            </h3>
+
+            <button class="btn" @onclick="Undo" disabled="@((snap?.UndoCount ?? 0) == 0)" style="background: rgba(230, 57, 70, 0.1); color: var(--alert); border: 1px solid var(--alert); width: 100%; margin-bottom: 1rem;">
+                <i class="fa-solid fa-rotate-left" style="margin-right: 6px;"></i> Undo Last Command
+            </button>
+
+            @if (undoMessage != null)
+            {
+                <p class="muted" style="font-size: 0.85rem;">@undoMessage</p>
+            }
+
+            @if (snap?.UndoPreview != null && snap.UndoPreview.Any())
+            {
+                <ul class="undo-list" style="margin-bottom: 1rem;">
+                    @foreach (var u in snap.UndoPreview)
+                    {
+                        <li>@u.Action on <strong>@u.SensorID</strong> · @u.Timestamp.ToLocalTime().ToString("HH:mm:ss")</li>
+                    }
+                </ul>
+            }
+
+            <h4 class="section-title" style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+                <i class="fa-solid fa-terminal" style="margin-right: 6px; color: var(--accent);"></i> Issue Override
+            </h4>
+            
+            <select @bind="commandMac" class="filter-select" style="margin-bottom: 1rem; width: 100%; background: #0e1620; border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 0.5rem;">
+                <option value="">— Pick a Device —</option>
+                @if (snap?.Queue != null)
+                {
+                    @foreach (var group in snap.Queue.GroupBy(q => q.Category).OrderBy(g => g.Key))
+                    {
+                        var sensorId = group.First().SensorID;
+                        <option value="@sensorId">@group.Key (@sensorId)</option>
+                    }
+                }
+            </select>
+            
+            <div class="button-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                <button class="btn" @onclick="@(() => Send("Pump ON"))" style="margin: 0;">Pump ON</button>
+                <button class="btn" @onclick="@(() => Send("Pump OFF"))" style="margin: 0;">Pump OFF</button>
+                <button class="btn" @onclick="@(() => Send("Toggle Valve"))" style="margin: 0;">Toggle Valve</button>
+                <button class="btn" @onclick="@(() => Send("Reset Relay"))" style="margin: 0;">Reset Relay</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Row 3: Suggested Actions -->
+    <section class="panel panel-suggest" style="margin-top: 1.5rem;">
+        <h3>
+            <i class="fa-solid fa-wand-magic-sparkles" style="color: #2ecc71; margin-right: 8px;"></i>
+            Suggested Actions · Predictive Engine
+        </h3>
+        @if (suggestions == null || suggestions.Count == 0)
+        {
+            <p class="muted">
+                No patterns detected yet. Search for a sensor and issue a related command
+                a few times — the engine will learn the pattern.
+            </p>
+        }
+        else
+        {
+            <ul class="suggest-list">
+                @foreach (var s in suggestions)
+                {
+                    <li>
+                        <strong>@s.Action</strong>
+                        <span class="suggest-reason"> — @s.Reason</span>
+                        <span class="badge" style="margin-left: auto; background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid #2ecc71;">@s.Confidence%</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    private StreamSnapshot? snap;
+    private List<Suggestion>? suggestions;
+    private string searchQuery = "";
+    private string stateFilter = "";
+    private string commandMac = "";
+    private string? undoMessage;
+    private DateTime lastUpdate = default;
+
+    private PeriodicTimer? _snapshotTimer;
+    private PeriodicTimer? _suggestionTimer;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _cts = new CancellationTokenSource();
+
+        await Refresh();
+        await RefreshSuggestions();
+
+        _snapshotTimer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        _ = Task.Run(async () =>
+        {
+            while (await _snapshotTimer.WaitForNextTickAsync(_cts.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await Refresh();
+                    StateHasChanged();
+                });
+            }
+        }, _cts.Token);
+
+        _suggestionTimer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        _ = Task.Run(async () =>
+        {
+            while (await _suggestionTimer.WaitForNextTickAsync(_cts.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await RefreshSuggestions();
+                    StateHasChanged();
+                });
+            }
+        }, _cts.Token);
+    }
+
+    private async Task Refresh()
+    {
+        var result = await Api.GetSnapshotAsync();
+        if (result != null)
+        {
+            snap = result;
+            lastUpdate = DateTime.UtcNow;
+        }
+    }
+
+    private async Task RefreshSuggestions()
+    {
+        suggestions = await Api.GetSuggestionsAsync() ?? new();
+    }
+
+    private async Task RunSearch()
+    {
+        await Api.SearchAsync(searchQuery, stateFilter);
+        await RefreshSuggestions();
+    }
+
+    private async Task Send(string action)
+    {
+        if (string.IsNullOrWhiteSpace(commandMac)) return;
+        var ok = await Api.SendCommandAsync(commandMac, action);
+        undoMessage = ok ? $"Sent '{action}' to {commandMac}" : "Command failed";
+        await Refresh();
+    }
+
+    private async Task Undo()
+    {
+        var ok = await Api.UndoAsync();
+        undoMessage = ok ? "Command undone" : "Nothing to undo";
+        await Refresh();
+    }
+
+    // Forces a critical alert to appear in the Priority Queue for the demo
+    private async Task InjectCriticalAlert()
+    {
+        // Replace "SEN-019" with an actual sensor ID from your queue if needed
+        var ok = await Api.SendCommandAsync("SEN-019", "FORCE_CRITICAL_ALERT");
+        undoMessage = ok ? "Test alert injected successfully!" : "Failed to inject alert";
+        await Refresh();
+    }
+
+    private string RowClass(object? value, string? unit)
+    {
+        if (value is null) return "";
+        if (!double.TryParse(value.ToString(), out var d)) return "";
+        if (unit == "W" && d > 1500) return "row-red";
+        if (unit == "°C" && d > 27) return "row-amber";
+        if (unit == "W" && d > 1200) return "row-amber";
+        return "";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _cts?.Cancel();
+        _snapshotTimer?.Dispose();
+        _suggestionTimer?.Dispose();
+        _cts?.Dispose();
+        await Task.CompletedTask;
+    }
+}

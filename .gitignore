@@ -1,0 +1,70 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww]in32/
+publish/
+artifacts/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+
+# NuGet
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+
+# Test results
+[Tt]est[Rr]esult*/
+*.coverage
+*.trx
+
+# Blazor WASM
+wwwroot/_framework/
+wwwroot/_content/
+
+# Runtime uploads
+uploads/
+SmartX.Api/uploads/
+
+# Logs / temp
+*.log
+*.tmp
+*.cache
+*.bak
+*.swp
+*~
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Secrets
+appsettings.Local.json
+*.secrets.json
+.env
+.env.local
+*.pfx
+*.p12
+*.key
+
+# Keep these tracked
+!README.md
+!*.md
+!*.sln
+!*.slnx
+!*.csproj
+!Dockerfile
+!docker-compose.yml
+!.gitignore

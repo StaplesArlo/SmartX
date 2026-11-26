@@ -1,0 +1,127 @@
+﻿@page "/sensors"
+
+@inject AuthState Auth
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Sensor Registry</h1>
+
+<div class="card">
+    <h3>Register New Sensor</h3>
+
+    <input @bind="newSensor.MacAddress" placeholder="MAC (AA:BB:CC:DD:EE:FF)"
+           class="@(macError != null ? "invalid" : "")" />
+    @if (macError != null)
+    {
+        <div class="field-error">@macError</div>
+    }
+
+    <input @bind="newSensor.Zone" placeholder="Zone / Node location" />
+
+    <select @bind="newSensor.Category">
+        <option value="">— Select Category —</option>
+        @foreach (var c in Enum.GetValues<SensorCategory>())
+        {
+            <option value="@c">@c</option>
+        }
+    </select>
+
+    <button @onclick="RegisterAsync" disabled="@saving">
+        @(saving ? "Saving..." : "Register")
+    </button>
+    <button class="ghost" @onclick="RandomAsync" disabled="@saving">
+        Generate Random
+    </button>
+</div>
+
+<div class="card">
+    <h3>Registered Sensors (@sensors.Count)</h3>
+
+    @if (sensors.Count == 0)
+    {
+        <p class="muted">No sensors yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>MAC</th>
+                    <th>Zone</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in sensors)
+                {
+                    <tr>
+                        <td>@s.MacAddress</td>
+                        <td>@s.Zone</td>
+                        <td>@s.Name</td>
+                        <td><span class="chip">Active</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private Sensor newSensor = new();
+    private List<Sensor> sensors = new();
+    private bool saving;
+    private string? macError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.IsAuthenticated)
+        {
+            var restored = await Auth.RestoreAsync();
+            if (!restored)
+            {
+                Nav.NavigateTo("/login", replace: true);
+                return;
+            }
+        }
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        sensors = await Api.GetSensorsAsync() ?? new();
+    }
+
+    private async Task RegisterAsync()
+    {
+        macError = null;
+
+        if (string.IsNullOrWhiteSpace(newSensor.MacAddress))
+        {
+            macError = "MAC is required.";
+            return;
+        }
+
+        saving = true;
+        var (ok, err) = await Api.AddSensorAsync(newSensor);
+        saving = false;
+
+        if (ok)
+        {
+            newSensor = new();
+            await LoadAsync();
+        }
+        else
+        {
+            macError = err;
+        }
+    }
+
+    private async Task RandomAsync()
+    {
+        saving = true;
+        await Api.RandomSensorAsync();
+        saving = false;
+        await LoadAsync();
+    }
+}

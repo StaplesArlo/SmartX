@@ -1,0 +1,207 @@
+﻿@page "/upload"
+@using SmartX.Client.Models
+
+@inject ApiClient Api
+
+<PageTitle>Smart-X — File Upload</PageTitle>
+
+<div class="content">
+
+    <!-- Sensor selector + upload -->
+    <section class="panel">
+        <h3>Upload to Sensor Profile</h3>
+
+        @if (sensors.Count == 0)
+        {
+            <p class="muted">No sensors registered yet. <a href="/sensors">Register one first</a>.</p>
+        }
+        else
+        {
+            <div class="filter-bar">
+                <select @bind="selectedSensorID" class="filter-select">
+                    <option value="">— select a sensor —</option>
+                    @foreach (var s in sensors)
+                    {
+                        <option value="@s.SensorID">
+                            @s.SensorID · @s.MacAddress · @s.Zone
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="upload-zone">
+                <InputFile OnChange="OnFileSelected"
+                           accept=".txt,.csv,.log,.json,.png,.jpg,.pdf"
+                           disabled="@(!CanUpload)" />
+
+                <p class="muted mt-1">
+                    Max 5 MB. Supported: <code>.txt</code> <code>.csv</code> <code>.log</code>
+                    <code>.json</code> <code>.png</code> <code>.jpg</code> <code>.pdf</code>
+                </p>
+                <p class="muted">
+                    <strong>Tip:</strong> uploading a <code>.txt</code> or <code>.csv</code>
+                    file will <em>parse</em> its device list into your sensor registry.
+                    Format each line as: <code>MAC,Zone,Category</code>
+                </p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(statusMessage))
+            {
+                <div class="alert-@statusSeverity mt-2" style="padding:0.6rem 0.9rem;border-radius:6px;">
+                    @statusMessage
+                </div>
+            }
+
+            @if (importedDevices.Count > 0)
+            {
+                <h4 class="section-title">Imported Devices (@importedDevices.Count)</h4>
+                <table class="tbl">
+                    <thead>
+                        <tr><th>MAC</th><th>Zone</th><th>Category</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in importedDevices)
+                        {
+                            <tr>
+                                <td>@d.MacAddress</td>
+                                <td>@d.Zone</td>
+                                <td>@d.Category</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+    </section>
+
+    <!-- All attached files across sensors -->
+    <section class="panel mt-3">
+        <h3>All Attachments (@attachments.Count)</h3>
+        @if (attachments.Count == 0)
+        {
+            <p class="muted">No files uploaded yet.</p>
+        }
+        else
+        {
+            <table class="tbl">
+                <thead>
+                    <tr><th>Sensor</th><th>File</th><th>Size</th><th>Uploaded</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in attachments)
+                    {
+                        <tr>
+                            <td>@a.SensorID</td>
+                            <td>@a.FileName</td>
+                            <td>@FormatSize(a.Size)</td>
+                            <td>@a.UploadedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+</div>
+
+@code {
+    private List<Sensor> sensors = new();
+    private List<Sensor> importedDevices = new();
+    private List<AttachmentRow> attachments = new();
+    private string selectedSensorID = "";
+    private string statusMessage = "";
+    private string statusSeverity = "green";
+
+    private bool CanUpload => !string.IsNullOrEmpty(selectedSensorID);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSensorsAsync();
+    }
+
+    private async Task LoadSensorsAsync()
+    {
+        sensors = await Api.GetSensorsAsync() ?? new();
+        if (string.IsNullOrEmpty(selectedSensorID) && sensors.Any())
+            selectedSensorID = sensors[0].SensorID;
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        statusMessage = "";
+        importedDevices.Clear();
+
+        if (string.IsNullOrEmpty(selectedSensorID))
+        {
+            statusSeverity = "red";
+            statusMessage = "Select a sensor first.";
+            return;
+        }
+
+        var file = e.File;
+        const long maxBytes = 5 * 1024 * 1024;
+        if (file.Size > maxBytes)
+        {
+            statusSeverity = "red";
+            statusMessage = $"File too large ({FormatSize(file.Size)}). Max 5 MB.";
+            return;
+        }
+
+        try
+        {
+            using var stream = file.OpenReadStream(maxAllowedSize: maxBytes);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            ms.Position = 0;
+
+            var result = await Api.UploadAsync(
+                selectedSensorID,
+                ms,
+                file.Name,
+                file.ContentType ?? "application/octet-stream");
+
+            if (result == null)
+            {
+                statusSeverity = "red";
+                statusMessage = "Upload failed. Check the API is running.";
+                return;
+            }
+
+            if (result.Imported > 0)
+            {
+                statusSeverity = "green";
+                statusMessage = $"Uploaded {file.Name} · imported {result.Imported} devices.";
+                await LoadSensorsAsync();
+                await RefreshImportedPreviewAsync(result);
+            }
+            else
+            {
+                statusSeverity = "amber";
+                statusMessage = $"Uploaded {file.Name} ({FormatSize(file.Size)}). No devices parsed — if this was a text file, check the MAC,Zone,Category format.";
+            }
+
+            attachments.Insert(0, new AttachmentRow(
+                selectedSensorID, file.Name, file.Size, DateTime.UtcNow));
+        }
+        catch (Exception ex)
+        {
+            statusSeverity = "red";
+            statusMessage = $"Upload error: {ex.Message}";
+        }
+    }
+
+    private async Task RefreshImportedPreviewAsync(UploadResult result)
+    {
+        // Reload sensors and show only those uploaded after this call
+        var before = DateTime.UtcNow.AddSeconds(-3);
+        sensors = await Api.GetSensorsAsync() ?? new();
+        importedDevices = sensors.Where(s => s.RegisteredAt >= before).ToList();
+    }
+
+    private static string FormatSize(long bytes) =>
+        bytes < 1024 ? $"{bytes} B" :
+        bytes < 1024 * 1024 ? $"{bytes / 1024.0:F1} KB" :
+        $"{bytes / (1024.0 * 1024.0):F1} MB";
+
+    private record AttachmentRow(string SensorID, string FileName, long Size, DateTime UploadedAt);
+}

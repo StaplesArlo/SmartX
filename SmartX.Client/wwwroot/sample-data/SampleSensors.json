@@ -1,0 +1,34 @@
+﻿{
+  "sensors": [
+    {
+      "SensorID": "SEN-001",
+      "MacAddress": "AA:BB:CC:DD:EE:01",
+      "Zone": "Zone-1",
+      "Category": "Temperature",
+      "Telemetry": {
+        "TemperatureC": 23.5,
+        "Timestamp": "2026-09-12T22:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-002",
+      "MacAddress": "AA:BB:CC:DD:EE:02",
+      "Zone": "Zone-2",
+      "Category": "Power",
+      "Telemetry": {
+        "Watts": 1450,
+        "Timestamp": "2026-09-12T22:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-003",
+      "MacAddress": "AA:BB:CC:DD:EE:03",
+      "Zone": "Zone-3",
+      "Category": "Valve",
+      "Telemetry": {
+        "Open": true,
+        "Timestamp": "2026-09-12T22:00:00"
+      }
+    }
+  ]
+}

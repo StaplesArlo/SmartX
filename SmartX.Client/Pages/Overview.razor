@@ -1,0 +1,91 @@
+﻿@page "/overview"
+
+<div class="page-header">
+    <div>
+        <h1 style="margin-bottom: 0.25rem;">Overview</h1>
+        <p class="muted" style="margin-top: 0;">Live ingestion snapshot across the mesh</p>
+    </div>
+    <div class="header-actions">
+        <span class="badge" style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid #2ecc71;">
+            ● POST /api/telemetry · 200
+        </span>
+        <a href="/sensors" class="btn btn-primary" style="text-decoration:none;">+ New sensor</a>
+    </div>
+</div>
+
+<!-- 4 Metric Cards -->
+<div class="grid-4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem;">
+    <div class="panel" style="padding: 1.5rem;">
+        <div class="muted" style="font-size: 0.8rem; margin-bottom: 0.5rem;">Registered nodes</div>
+        <div style="font-size: 2rem; font-weight: 700; color: var(--text);">247</div>
+        <div style="font-size: 0.75rem; color: #2ecc71; margin-top: 0.5rem;">▲ 12 today</div>
+    </div>
+    
+    <div class="panel" style="padding: 1.5rem;">
+        <div class="muted" style="font-size: 0.8rem; margin-bottom: 0.5rem;">Packets ingested</div>
+        <div style="font-size: 2rem; font-weight: 700; color: var(--accent);">1.42M</div>
+        <div style="font-size: 0.75rem; color: #2ecc71; margin-top: 0.5rem;">▲ 8.3% / hr</div>
+    </div>
+    
+    <div class="panel" style="padding: 1.5rem;">
+        <div class="muted" style="font-size: 0.8rem; margin-bottom: 0.5rem;">Anomalies flagged</div>
+        <div style="font-size: 2rem; font-weight: 700; color: var(--alert);">3</div>
+        <div style="font-size: 0.75rem; color: var(--alert); margin-top: 0.5rem;">2 unresolved</div>
+    </div>
+    
+    <div class="panel" style="padding: 1.5rem;">
+        <div class="muted" style="font-size: 0.8rem; margin-bottom: 0.5rem;">Avg API latency</div>
+        <div style="font-size: 2rem; font-weight: 700; color: #e9c46a;">42ms</div>
+        <div style="font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem;">async · non-blocking</div>
+    </div>
+</div>
+
+<!-- Recent Registrations Table -->
+<div class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3 style="margin: 0; font-size: 1rem;">Recent Registrations</h3>
+        <a href="/telemetry" class="muted" style="font-size: 0.85rem; text-decoration: none;">View stream →</a>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>DEVICE ID / MAC</th>
+                <th>LOCATION</th>
+                <th>CATEGORY</th>
+                <th>PAYLOAD TYPE</th>
+                <th>LAST PACKET</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>00:1B:44:11:3A:B7</code></td>
+                <td>Facility A · Zone 1 · SubZone B</td>
+                <td><span class="chip">ENVIRONMENTAL</span></td>
+                <td class="muted">TelemetryPacket&lt;float&gt;</td>
+                <td class="muted">2s ago</td>
+            </tr>
+            <tr>
+                <td><code>A4:CF:12:9E:0D:22</code></td>
+                <td>Facility A · Zone 2 · Rack 4</td>
+                <td><span class="chip" style="color: #e9c46a; border-color: #e9c46a; background: rgba(233,196,106,0.1);">POWER</span></td>
+                <td class="muted">TelemetryPacket&lt;int&gt;</td>
+                <td class="muted">6s ago</td>
+            </tr>
+            <tr>
+                <td><code>DC:A6:32:04:8F:1C</code></td>
+                <td>Facility B · Zone 1 · Valve 7</td>
+                <td><span class="chip" style="color: #a29bfe; border-color: #a29bfe; background: rgba(162,155,254,0.1);">ACTUATOR</span></td>
+                <td class="muted">TelemetryPacket&lt;bool&gt;</td>
+                <td class="muted">11s ago</td>
+            </tr>
+            <tr>
+                <td><code>E8:9F:6D:AA:31:04</code></td>
+                <td>Facility A · Zone 1 · Node 3</td>
+                <td><span class="chip">ENVIRONMENTAL</span></td>
+                <td class="muted">TelemetryPacket&lt;float&gt;</td>
+                <td class="muted">18s ago</td>
+            </tr>
+        </tbody>
+    </table>
+</div>

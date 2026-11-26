@@ -1,0 +1,88 @@
+﻿@page "/"
+@page "/gateway"
+@inject AuthState Auth
+@inject NavigationManager Nav
+
+<PageTitle>Smart-X — Gateway</PageTitle>
+
+<div class="gw-top">
+    <div class="logo-row">
+        <div class="logo-txt" style="font-size:15px">SMART<span>·X</span> GATEWAY</div>
+    </div>
+    <div class="gw-user">
+        <!-- API Pill first, Avatar second (matches mockup) -->
+        <span class="api-pill"><span class="dot online"></span>@Auth.Email</span>
+        <button class="btn ghost btn-sm" @onclick="Logout">Sign out</button>
+    </div>
+</div>
+
+<div class="gw-body">
+    <div class="gw-head">
+        <div class="eyebrow">Control Plane · Select a module</div>
+        <h1>Three architectural pillars</h1>
+        <p>The Smart-X gateway is delivered in three stages. Part 1 activates telemetry ingestion. The command stream and mesh-routing modules are now fully active for Part 3.</p>
+    </div>
+
+    <div class="pillars">
+        <!-- Pillar 1: Ingestion -->
+        <NavLink class="pillar live" href="/sensors">
+            <span class="p-arrow">→</span>
+            <div class="p-ico a">
+                <!-- Real Font Awesome Icon -->
+                <i class="fa-solid fa-chart-line" style="font-size: 1.5rem;"></i>
+            </div>
+            <h3>Sensor Data Ingestion &amp; Telemetry</h3>
+            <p>Register nodes, push typed telemetry through the API, validate deployment trees and attach device logs.</p>
+            <div class="p-tag on">● LIVE · PART 1</div>
+        </NavLink>
+
+        <!-- Pillar 2: Command Stream -->
+        <NavLink class="pillar live" href="/command-stream">
+            <span class="p-arrow">→</span>
+            <div class="p-ico b">
+                <!-- Real Font Awesome Icon -->
+                <i class="fa-solid fa-bolt" style="font-size: 1.5rem;"></i>
+            </div>
+            <h3>Real-Time Command Stream &amp; History</h3>
+            <p>Push commands to actuators and replay historical event streams across the mesh.</p>
+            <div class="p-tag on">● LIVE · PART 2</div>
+        </NavLink>
+
+        <!-- Pillar 3: Topology -->
+        <NavLink class="pillar live" href="/topology">
+            <span class="p-arrow">→</span>
+            <div class="p-ico c">
+                <!-- Real Font Awesome Icon -->
+                <i class="fa-solid fa-network-wired" style="font-size: 1.5rem;"></i>
+            </div>
+            <h3>Network Topology &amp; Mesh Routing</h3>
+            <p>Visualise the node mesh and compute optimal routing paths between gateways.</p>
+            <div class="p-tag on">● LIVE · PART 3</div>
+        </NavLink>
+    </div>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.IsAuthenticated)
+        {
+            var restored = await Auth.RestoreAsync();
+            if (!restored) Nav.NavigateTo("/login", replace: true);
+        }
+    }
+
+    private string GetInitials(string? email)
+    {
+        if (string.IsNullOrEmpty(email)) return "??";
+        var parts = email.Split('@')[0].Split('.');
+        if (parts.Length >= 2) return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        return email[..Math.Min(2, email.Length)].ToUpper();
+    }
+
+    private async Task Logout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/login", replace: true);
+    }
+}

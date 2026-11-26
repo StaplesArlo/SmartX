@@ -1,0 +1,137 @@
+﻿@page "/telemetry"
+@implements IDisposable
+@inject TelemetryHub Hub
+
+<PageTitle>Smart-X — Signal Radar</PageTitle>
+
+<div class="content">
+
+    <!-- Header -->
+    <div class="topbar" style="margin-bottom: 1.5rem; border-bottom: none; background: transparent; padding: 0;">
+        <h1 style="margin: 0; padding: 0; color: var(--accent);">Signal Radar</h1>
+        @if (Hub.Recent.Count > 0)
+        {
+            <span class="muted" style="margin-left: auto;">
+                Last update: @Hub.LastUpdate.ToLocalTime().ToString("HH:mm:ss")
+            </span>
+        }
+    </div>
+
+    @if (Hub.Recent.Count == 0)
+    {
+        <p class="muted">Waiting for telemetry...</p>
+    }
+    else
+    {
+        <!-- Row 1: Live Visualisations -->
+        <div class="grid-2">
+            <!-- Left: Gauge & Bar Chart -->
+            <section class="panel">
+                <h3>System Load</h3>
+
+                <div class="status-gauge">
+                    <div class="gauge-fill" style="width: @(GetStatusPercentage())%;"></div>
+                </div>
+                <div class="status-text">
+                    @(GetStatusPercentage())% <span class="muted">(@(Hub.Recent.Count) packets)</span>
+                </div>
+
+                <h4 class="section-title">Recent Signal Values</h4>
+                <div class="mini-chart">
+                    @foreach (var p in Hub.Recent.TakeLast(12))
+                    {
+                        var height = Math.Max(10, Math.Min(100, (p.Value / 100) * 100));
+                        var colorClass = TelemetryHub.IsOverThreshold(p.Value) ? "bar-red" : "bar-blue";
+                        <div class="bar-wrap" title="@p.SensorID: @p.Value">
+                            <div class="bar @colorClass" style="height: @(height)%;"></div>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <!-- Right: Alerts Panel -->
+            <section class="panel @(Hub.Alerts.Any() ? "panel-critical" : "panel-suggest")">
+                <h3>
+                    Active Alerts
+                    <span class="badge">@Hub.Alerts.Count</span>
+                </h3>
+
+                @if (!Hub.Alerts.Any())
+                {
+                    <p class="msg success" style="margin: 0;">All systems normal.</p>
+                }
+                else
+                {
+                    <ul class="alert-list" style="max-height: 250px; overflow-y: auto;">
+                        @foreach (var a in Hub.Alerts.OrderByDescending(a => a.Timestamp).Take(10))
+                        {
+                            <li class="alert-item @(a.Severity.ToString().ToLower())">
+                                <span class="alert-time">@a.Timestamp.ToLocalTime().ToString("HH:mm:ss")</span>
+                                <span class="alert-mac">@a.Mac</span>
+                                <span class="alert-msg">@a.Message</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+
+        <!-- Row 2: Live Telemetry Table -->
+        <section class="panel mt-3">
+            <h3>Recent Packets</h3>
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">Time</th>
+                        <th style="width: 30%;">Sensor</th>
+                        <th style="width: 25%;">Value</th>
+                        <th style="width: 25%;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Hub.Recent.AsEnumerable().Reverse())
+                    {
+                        <tr>
+                            <td>@p.Timestamp.ToLocalTime().ToString("HH:mm:ss")</td>
+                            <td><strong>@p.SensorID</strong></td>
+                            <td>@p.Value.ToString("F0") @p.Unit</td>
+                            <td>
+                                @if (TelemetryHub.IsOverThreshold(p.Value))
+                                {
+                                    <span class="chip" style="border-color: var(--alert); color: var(--alert); background: rgba(230, 57, 70, 0.15);">OVER</span>
+                                }
+                                else
+                                {
+                                    <span class="chip">OK</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Hub.OnUpdate += OnHubUpdate;
+        Hub.Start();
+    }
+
+    private void OnHubUpdate() => InvokeAsync(StateHasChanged);
+
+    private int GetStatusPercentage()
+    {
+        if (Hub.Recent == null || !Hub.Recent.Any()) return 0;
+        // Calculate a fake "system load" based on recent packet count
+        return Math.Min(100, Hub.Recent.Count * 5);
+    }
+
+    public void Dispose()
+    {
+        Hub.OnUpdate -= OnHubUpdate;
+        Hub.Stop();
+    }
+}

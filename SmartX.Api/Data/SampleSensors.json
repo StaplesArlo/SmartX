@@ -1,0 +1,224 @@
+﻿{
+  "sensors": [
+    {
+      "SensorID": "SEN-001",
+      "MacAddress": "AA:BB:CC:DD:EE:01",
+      "Zone": "Zone-1",
+      "Category": "Temperature",
+      "Telemetry": {
+        "Type": "Float",
+        "Value": 23.5,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-002",
+      "MacAddress": "AA:BB:CC:DD:EE:02",
+      "Zone": "Zone-2",
+      "Category": "Humidity",
+      "Telemetry": {
+        "Type": "Int",
+        "Value": 45,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-003",
+      "MacAddress": "AA:BB:CC:DD:EE:03",
+      "Zone": "Zone-3",
+      "Category": "Power",
+      "Telemetry": {
+        "Type": "Int",
+        "Value": 1200,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-004",
+      "MacAddress": "AA:BB:CC:DD:EE:04",
+      "Zone": "Zone-4",
+      "Category": "Valve",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": true,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-005",
+      "MacAddress": "AA:BB:CC:DD:EE:05",
+      "Zone": "Zone-5",
+      "Category": "Camera",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": false,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-006",
+      "MacAddress": "AA:BB:CC:DD:EE:06",
+      "Zone": "Zone-1",
+      "Category": "WaterQuality",
+      "Telemetry": {
+        "Type": "Float",
+        "Value": 7.2,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-007",
+      "MacAddress": "AA:BB:CC:DD:EE:07",
+      "Zone": "Zone-2",
+      "Category": "GasSmoke",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": false,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-008",
+      "MacAddress": "AA:BB:CC:DD:EE:08",
+      "Zone": "Zone-3",
+      "Category": "InfraredOccupancy",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": true,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-009",
+      "MacAddress": "AA:BB:CC:DD:EE:09",
+      "Zone": "Zone-4",
+      "Category": "Pressure",
+      "Telemetry": {
+        "Type": "Float",
+        "Value": 101.3,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-010",
+      "MacAddress": "AA:BB:CC:DD:EE:0A",
+      "Zone": "Zone-5",
+      "Category": "PowerMeter",
+      "Telemetry": {
+        "Type": "Int",
+        "Value": 850,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-011",
+      "MacAddress": "AA:BB:CC:DD:EE:0B",
+      "Zone": "Zone-1",
+      "Category": "LevelSensor",
+      "Telemetry": {
+        "Type": "Float",
+        "Value": 2.4,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-012",
+      "MacAddress": "AA:BB:CC:DD:EE:0C",
+      "Zone": "Zone-2",
+      "Category": "Motion",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": false,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-013",
+      "MacAddress": "AA:BB:CC:DD:EE:0D",
+      "Zone": "Zone-3",
+      "Category": "DoorContact",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": true,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-014",
+      "MacAddress": "AA:BB:CC:DD:EE:0E",
+      "Zone": "Zone-4",
+      "Category": "SmartLock",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": false,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-015",
+      "MacAddress": "AA:BB:CC:DD:EE:0F",
+      "Zone": "Zone-5",
+      "Category": "Vibration",
+      "Telemetry": {
+        "Type": "Float",
+        "Value": 0.05,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-016",
+      "MacAddress": "AA:BB:CC:DD:EE:10",
+      "Zone": "Zone-1",
+      "Category": "Temperature",
+      "Telemetry": {
+        "Type": "Float",
+        "Value": 19.8,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-017",
+      "MacAddress": "AA:BB:CC:DD:EE:11",
+      "Zone": "Zone-2",
+      "Category": "Humidity",
+      "Telemetry": {
+        "Type": "Int",
+        "Value": 62,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-018",
+      "MacAddress": "AA:BB:CC:DD:EE:12",
+      "Zone": "Zone-3",
+      "Category": "Power",
+      "Telemetry": {
+        "Type": "Int",
+        "Value": 1850,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-019",
+      "MacAddress": "AA:BB:CC:DD:EE:13",
+      "Zone": "Zone-4",
+      "Category": "Valve",
+      "Telemetry": {
+        "Type": "Bool",
+        "Value": false,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    },
+    {
+      "SensorID": "SEN-020",
+      "MacAddress": "AA:BB:CC:DD:EE:14",
+      "Zone": "Zone-5",
+      "Category": "WaterQuality",
+      "Telemetry": {
+        "Type": "Float",
+        "Value": 6.8,
+        "Timestamp": "2026-09-14T21:00:00"
+      }
+    }
+  ]
+}
